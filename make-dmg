@@ -1,5 +1,6 @@
 #!/bin/zsh
 # Build a signed, notarized PitchCam.dmg to install on another Mac.
+# The app carries its own ffmpeg (from ./build-ffmpeg), so that Mac needs nothing else.
 #   ./make-dmg                → dist/PitchCam-<version>.dmg (signed, notarized, stapled)
 #   ./make-dmg --no-notarize  → signed only (for a quick local check)
 #
@@ -25,6 +26,12 @@ if [[ -z "$IDENTITY" ]]; then
   exit 1
 fi
 
+FFMPEG=.build/ffmpeg/bin/ffmpeg
+if [[ ! -x "$FFMPEG" || ! -f .build/ffmpeg/LICENSE.txt ]]; then
+  echo "No bundled ffmpeg yet. Run ./build-ffmpeg first (one time, a few minutes)." >&2
+  exit 1
+fi
+
 VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Support/App-Info.plist)
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/pitchcam-dmg.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT
@@ -39,8 +46,12 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/pitchcam "$APP/Contents/MacOS/PitchCam"
 cp Support/App-Info.plist "$APP/Contents/Info.plist"
 cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp "$FFMPEG" "$APP/Contents/MacOS/ffmpeg"
+cp .build/ffmpeg/LICENSE.txt "$APP/Contents/Resources/ffmpeg-LICENSE.txt"
 
 echo "→ Signing with: $IDENTITY"
+# Nested executables first: notarization needs each one signed with the hardened runtime.
+codesign --force --timestamp --options runtime --sign "$IDENTITY" "$APP/Contents/MacOS/ffmpeg"
 codesign --force --timestamp --options runtime \
   --entitlements Support/PitchCam.entitlements \
   --sign "$IDENTITY" "$APP"
@@ -62,4 +73,3 @@ if (( NOTARIZE )); then
 else
   echo "✓ $DMG is signed but NOT notarized — Gatekeeper on another Mac will block it."
 fi
-echo "  The other Mac also needs ffmpeg: brew install ffmpeg"

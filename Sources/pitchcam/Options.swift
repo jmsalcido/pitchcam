@@ -66,6 +66,9 @@ struct Options {
     \(C.bold)WHILE RECORDING\(C.reset)
       space  pause/resume    r  restart    q / Enter / Ctrl‑C  stop & save
       Drag the face bubble to move it, double-click it to change size.
+
+    \(C.bold)CREDITS\(C.reset)
+    \(Credits.plain.split(separator: "\n").map { "  " + $0 }.joined(separator: "\n"))
     """
 
     static func parse(_ args: [String]) -> Options {

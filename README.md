@@ -21,7 +21,7 @@ A Loom-style screen recorder for macOS, with a menu bar app and a terminal comma
 |---|---|---|
 | macOS 15 (Sequoia) or later, Apple silicon | ScreenCaptureKit features the app uses | — |
 | Swift 6 toolchain (Xcode 16+ or its Command Line Tools) | builds the app | `xcode-select --install`, or install Xcode from the App Store |
-| ffmpeg | compresses the recording into the final MP4 | `brew install ffmpeg` |
+| ffmpeg | compresses the recording into the final MP4 (not needed on a Mac that installs the [DMG](#share-a-signed-dmg-with-another-mac), which bundles its own) | `brew install ffmpeg` |
 
 Check them:
 
@@ -30,7 +30,7 @@ swift --version
 ```
 
 ```bash
-which ffmpeg ffprobe
+which ffmpeg
 ```
 
 If you don't have Homebrew yet, get it from [brew.sh](https://brew.sh).
@@ -80,9 +80,18 @@ rebuild — if a permission seems stuck, remove PitchCam from the list in Privac
 
 ### Share a signed DMG with another Mac
 
-`make-dmg` builds a `PitchCam.dmg` that opens on any Apple silicon Mac with macOS 15+ without a Gatekeeper warning. It
-needs a **Developer ID Application** certificate (paid Apple Developer account) and, once per Mac, notarization
-credentials saved in the keychain:
+`make-dmg` builds a `PitchCam.dmg` that opens on any Apple silicon Mac with macOS 15+ without a Gatekeeper warning.
+The app inside carries its own ffmpeg, so the other Mac needs no Homebrew and no `brew install ffmpeg`.
+
+First build that ffmpeg once (it downloads the pinned FFmpeg and x264 sources, checks them and compiles for a few
+minutes; needs `brew install nasm`):
+
+```bash
+./build-ffmpeg
+```
+
+It links only macOS system libraries and ends up in `.build/ffmpeg/`. Signing needs a **Developer ID Application**
+certificate (paid Apple Developer account) and, once per Mac, notarization credentials saved in the keychain:
 
 ```bash
 xcrun notarytool store-credentials pitchcam-notary --apple-id <your-apple-id> --team-id <your-team-id>
@@ -94,10 +103,9 @@ It asks for an app-specific password (create one at appleid.apple.com). Then:
 ./make-dmg
 ```
 
-This signs the app with the hardened runtime, wraps it in `dist/PitchCam-<version>.dmg`, sends it to Apple for
-notarization and staples the result. Use `./make-dmg --no-notarize` for a quick signed-only build. The certificate and
+This copies in the bundled ffmpeg and its license, signs everything with the hardened runtime, wraps it in
+`dist/PitchCam-<version>.dmg`, sends it to Apple for notarization and staples the result. Use `./make-dmg --no-notarize` for a quick signed-only build. The certificate and
 password stay in your keychain; nothing secret is stored in the repo, and `dist/`, `*.dmg` and `*.p12` are git-ignored.
-The other Mac still needs `brew install ffmpeg`.
 
 ## Using it
 
@@ -143,6 +151,7 @@ Support/Info.plist       usage strings for the terminal build (camera/mic)
 Support/App-Info.plist   Info.plist for PitchCam.app (menu bar only, no Dock icon)
 Support/AppIcon.icns     app icon
 Support/PitchCam.entitlements  camera/mic entitlements for the hardened-runtime (DMG) build
+build-ffmpeg             build the self-contained ffmpeg that make-dmg bundles
 make-app                 build + sign + install + open PitchCam.app
 make-dmg                 build + sign + notarize dist/PitchCam-<version>.dmg for another Mac
 pitchcam                 build (if needed) + run the terminal command
@@ -153,6 +162,14 @@ For a debug build without installing anything:
 ```bash
 swift build
 ```
+
+## Credits
+
+PitchCam encodes recordings with [FFmpeg](https://ffmpeg.org) and [x264](https://www.videolan.org/developers/x264.html).
+Both are free software under the GNU General Public License, version 2 or later. The DMG build bundles an `ffmpeg`
+compiled by `build-ffmpeg` from the exact sources pinned there (`--enable-gpl --enable-libx264`) and ships their license
+text as `PitchCam.app/Contents/Resources/ffmpeg-LICENSE.txt`, with the versions and source links. The menu bar's
+**About PitchCam** and `./pitchcam --help` show these credits too. FFmpeg is a trademark of Fabrice Bellard.
 
 ## Troubleshooting
 

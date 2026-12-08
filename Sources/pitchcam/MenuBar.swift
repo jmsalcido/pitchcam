@@ -37,6 +37,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
         // Ask once up front so the first pitch isn't blocked by a prompt.
         if !CGPreflightScreenCaptureAccess() { CGRequestScreenCaptureAccess() }
+
+        // Say right away when recordings can't be saved, not only on the first Record.
+        if Compressor.tool("ffmpeg") == nil {
+            Task { @MainActor [weak self] in self?.ffmpegMissingAlert() }
+        }
     }
 
     // MARK: - Status item
@@ -145,6 +150,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         })
         m.addItem(.separator())
         m.addItem(disabled("⌃⌥⌘R area · ⌃⌥⌘S screen · ⌃⌥⌘P pause"))
+        m.addItem(ActionItem("About PitchCam") { Credits.showAboutPanel() })
         m.addItem(ActionItem("Quit PitchCam", key: "q", mods: .command) { NSApp.terminate(nil) })
     }
 
@@ -233,10 +239,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     private func begin(_ choice: Choice) async {
-        guard Compressor.tool("ffmpeg") != nil, Compressor.tool("ffprobe") != nil else {
-            alert("ffmpeg is needed to save recordings", "Install it with Homebrew:\n\nbrew install ffmpeg")
-            return
-        }
+        guard Compressor.tool("ffmpeg") != nil else { ffmpegMissingAlert(); return }
         guard CGPreflightScreenCaptureAccess() else { screenPermissionAlert(); return }
 
         phase = .starting
@@ -400,6 +403,24 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
         case .alertSecondButtonReturn:
             relaunch()
+        default: break
+        }
+    }
+
+    private func ffmpegMissingAlert() {
+        let a = NSAlert()
+        a.messageText = "ffmpeg is needed to save recordings"
+        a.informativeText = Compressor.installHelp + "\n\nThen record again. PitchCam finds it on its own."
+        a.addButton(withTitle: "Copy Install Command")
+        a.addButton(withTitle: "Get Homebrew")
+        a.addButton(withTitle: "OK")
+        NSApp.activate(ignoringOtherApps: true)
+        switch a.runModal() {
+        case .alertFirstButtonReturn:
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(Compressor.installCommand, forType: .string)
+        case .alertSecondButtonReturn:
+            NSWorkspace.shared.open(URL(string: "https://brew.sh")!)
         default: break
         }
     }

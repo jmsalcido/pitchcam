@@ -1,0 +1,108 @@
+#!/bin/zsh
+# Build a self-contained ffmpeg (static x264 + native AAC) for make-dmg to bundle.
+#   ./build-ffmpeg            → .build/ffmpeg/bin/ffmpeg and .build/ffmpeg/LICENSE.txt
+#   ./build-ffmpeg --force    → rebuild even if it is up to date
+#
+# Downloads pinned sources (ffmpeg tarball checked by SHA-256, x264 by git commit),
+# links only macOS system libraries, and takes a few minutes. Needs nasm:
+#   brew install nasm
+set -euo pipefail
+cd "${0:A:h}"
+
+FFMPEG_VERSION=9.1
+FFMPEG_SHA256=1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
+FFMPEG_URL="https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz"
+X264_VERSION=r3222
+X264_COMMIT=b35605ace3ddf7c1a5d67a2eb553f034aef41d55
+X264_REPO=https://code.videolan.org/videolan/x264.git
+
+SRC="$PWD/.build/ffmpeg-src"
+OUT="$PWD/.build/ffmpeg"
+STAMP="ffmpeg $FFMPEG_VERSION, x264 $X264_VERSION ($X264_COMMIT)"
+
+if [[ "${1:-}" != "--force" && -x "$OUT/bin/ffmpeg" && "$(cat "$OUT/VERSION" 2>/dev/null)" == "$STAMP" ]]; then
+  echo "✓ $OUT/bin/ffmpeg is up to date ($STAMP). Use --force to rebuild."
+  exit 0
+fi
+command -v nasm >/dev/null || { echo "nasm is needed to build x264: brew install nasm" >&2; exit 1; }
+
+JOBS=$(sysctl -n hw.ncpu)
+export MACOSX_DEPLOYMENT_TARGET=15.0
+CFLAGS="-arch arm64 -mmacosx-version-min=15.0"
+mkdir -p "$SRC"
+
+echo "→ Fetching x264 $X264_VERSION"
+if [[ ! -d "$SRC/x264/.git" ]]; then
+  git init -q "$SRC/x264"
+  git -C "$SRC/x264" remote add origin "$X264_REPO"
+fi
+git -C "$SRC/x264" fetch -q --depth 1 origin "$X264_COMMIT"
+git -C "$SRC/x264" checkout -q --force "$X264_COMMIT"
+git -C "$SRC/x264" clean -qfdx
+
+echo "→ Fetching ffmpeg $FFMPEG_VERSION"
+TARBALL="$SRC/ffmpeg-$FFMPEG_VERSION.tar.xz"
+[[ -f "$TARBALL" ]] || curl -fL --retry 3 -o "$TARBALL" "$FFMPEG_URL"
+if [[ "$(shasum -a 256 "$TARBALL" | cut -d' ' -f1)" != "$FFMPEG_SHA256" ]]; then
+  echo "SHA-256 mismatch for $TARBALL — refusing to build. Delete it and try again." >&2
+  exit 1
+fi
+FF="$SRC/ffmpeg-$FFMPEG_VERSION"
+[[ -d "$FF" ]] && find "$FF" -mindepth 1 -delete
+tar -xf "$TARBALL" -C "$SRC"
+
+STAGE="$SRC/stage"
+[[ -d "$STAGE" ]] && find "$STAGE" -mindepth 1 -delete
+mkdir -p "$STAGE"
+
+echo "→ Building x264"
+(cd "$SRC/x264" &&
+  ./configure --prefix="$STAGE" --enable-static --disable-cli --enable-pic --bit-depth=8 \
+    --extra-cflags="$CFLAGS" --extra-ldflags="$CFLAGS" >/dev/null &&
+  make -j"$JOBS" >/dev/null && make install >/dev/null)
+
+echo "→ Building ffmpeg (a few minutes)"
+(cd "$FF" &&
+  PKG_CONFIG_LIBDIR="$STAGE/lib/pkgconfig" PKG_CONFIG_PATH="" \
+  ./configure --prefix="$STAGE" --arch=arm64 --cc=clang \
+    --extra-cflags="$CFLAGS -I$STAGE/include" --extra-ldflags="$CFLAGS -L$STAGE/lib" \
+    --pkg-config-flags=--static \
+    --enable-gpl --enable-libx264 \
+    --disable-autodetect --enable-zlib \
+    --disable-shared --enable-static \
+    --disable-doc --disable-debug --disable-ffplay --disable-ffprobe \
+    --disable-network --disable-indevs --disable-outdevs >/dev/null &&
+  make -j"$JOBS" >/dev/null && make install >/dev/null)
+
+mkdir -p "$OUT/bin"
+cp "$STAGE/bin/ffmpeg" "$OUT/bin/ffmpeg"
+strip "$OUT/bin/ffmpeg"
+
+{
+  echo "PitchCam includes FFmpeg and x264, used as a separate ffmpeg program."
+  echo "Both are free software licensed under the GNU General Public License,"
+  echo "version 2 or (at your option) any later version. This ffmpeg was built"
+  echo "with --enable-gpl --enable-libx264."
+  echo
+  echo "FFmpeg $FFMPEG_VERSION — https://ffmpeg.org"
+  echo "  Source: $FFMPEG_URL"
+  echo "  SHA-256: $FFMPEG_SHA256"
+  echo "x264 $X264_VERSION — https://www.videolan.org/developers/x264.html"
+  echo "  Source: $X264_REPO (commit $X264_COMMIT)"
+  echo
+  echo "FFmpeg is a trademark of Fabrice Bellard. x264 is developed by VideoLAN."
+  echo "The build script is build-ffmpeg in the PitchCam repository."
+  echo
+  echo "================================================================"
+  echo "GNU GENERAL PUBLIC LICENSE, VERSION 2 (FFmpeg COPYING.GPLv2)"
+  echo "================================================================"
+  cat "$FF/COPYING.GPLv2"
+  echo
+  echo "================================================================"
+  echo "x264 COPYING"
+  echo "================================================================"
+  cat "$SRC/x264/COPYING"
+} > "$OUT/LICENSE.txt"
+echo "$STAMP" > "$OUT/VERSION"
+
+echo "✓ Built $OUT/bin/ffmpeg ($(du -h "$OUT/bin/ffmpeg" | cut -f1 | tr -d ' ')) — $STAMP"

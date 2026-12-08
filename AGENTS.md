@@ -25,8 +25,13 @@ swift build -c release      # release build used by the scripts
 ```
 
 - There are **no tests** and no linter. "Done" means `swift build` passes with no new warnings.
-- Runtime dependency: `ffmpeg` and `ffprobe` from Homebrew. `Compressor.tool(_:)` looks in `/opt/homebrew/bin`,
-  `/usr/local/bin` and `/usr/bin` only.
+- Runtime dependency: `ffmpeg` only (durations and track counts come from AVFoundation, not ffprobe).
+  `Compressor.tool(_:)` looks first next to the executable (`PitchCam.app/Contents/MacOS/ffmpeg`, bundled by
+  `make-dmg`), then in `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`. Without one, the menu bar app shows
+  install instructions at launch.
+- `./build-ffmpeg` downloads pinned FFmpeg/x264 sources and compiles a static, GPL ffmpeg into `.build/ffmpeg/` (a few
+  minutes, needs `nasm`). Don't run it unless asked. When you bump the pinned versions, `Credits` picks them up from the
+  generated `LICENSE.txt`.
 - Recording needs Screen Recording, Camera and Microphone permissions that a person grants in System Settings.
   An agent usually cannot exercise a real recording, so say so instead of claiming a capture change was verified.
 - `./make-app` kills any running `PitchCam` and opens a new one. Don't run it unless asked.
@@ -53,6 +58,7 @@ All code is in `Sources/pitchcam/` (one target, no modules):
 | `CameraBubble.swift`, `ClickOverlay.swift`, `ControlPill.swift`, `Countdown.swift`, `RegionSelector.swift` | Overlay windows. |
 | `UIKitBits.swift` | `Overlay` window factory and shared layer helpers (AppKit, despite the name). |
 | `HotKey.swift` | Global shortcuts through Carbon `RegisterEventHotKey` (needs no Accessibility permission). |
+| `Credits.swift` | FFmpeg/x264 credits for the About panel and `--help`. |
 | `Terminal.swift` | ANSI colors, `fail`, `info`, raw terminal mode (`Term`). |
 
 `Support/` holds `Info.plist` (linked into the CLI binary through `-sectcreate` in `Package.swift`),

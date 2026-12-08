@@ -18,8 +18,8 @@ final class AppController {
 
     func run() async {
         if opts.help { print(Options.usage); exit(0) }
-        guard Compressor.tool("ffmpeg") != nil, Compressor.tool("ffprobe") != nil else {
-            fail("ffmpeg is required:  brew install ffmpeg")
+        guard Compressor.tool("ffmpeg") != nil else {
+            fail("ffmpeg is needed to save recordings. \(Compressor.installHelp)")
         }
         print("\n\(C.bold)\(C.red)●\(C.reset) \(C.bold)pitchcam\(C.reset) \(C.dim)— screen + face + voice recorder\(C.reset)")
 

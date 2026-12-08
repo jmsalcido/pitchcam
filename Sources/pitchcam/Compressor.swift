@@ -1,9 +1,23 @@
+import AVFoundation
 import Foundation
 
 /// Final pass: joins segments and encodes a compact, universally playable
 /// H.264 + AAC MP4 with normalized voice loudness.
 enum Compressor {
+    static let installCommand = "brew install ffmpeg"
+    static let installHelp = """
+    Install it with Homebrew in Terminal:
+
+        \(installCommand)
+
+    No Homebrew yet? Install it first from https://brew.sh
+    """
+
+    /// The ffmpeg bundled next to the executable (PitchCam.app/Contents/MacOS, made by make-dmg),
+    /// then Homebrew's.
     static func tool(_ name: String) -> String? {
+        if let bundled = Bundle.main.url(forAuxiliaryExecutable: name)?.path,
+           FileManager.default.isExecutableFile(atPath: bundled) { return bundled }
         for dir in ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"] {
             let p = "\(dir)/\(name)"
             if FileManager.default.isExecutableFile(atPath: p) { return p }
@@ -11,37 +25,22 @@ enum Compressor {
         return nil
     }
 
-    @discardableResult
-    static func capture(_ exe: String, _ args: [String]) -> String {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: exe)
-        p.arguments = args
-        let pipe = Pipe()
-        p.standardOutput = pipe
-        p.standardError = FileHandle.nullDevice
-        do { try p.run() } catch { return "" }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        p.waitUntilExit()
-        return String(decoding: data, as: UTF8.self)
+    static func duration(_ url: URL) async -> Double {
+        guard let d = try? await AVURLAsset(url: url).load(.duration), d.isNumeric else { return 0 }
+        return d.seconds
     }
 
-    static func duration(_ url: URL) -> Double {
-        guard let ffprobe = tool("ffprobe") else { return 0 }
-        let s = capture(ffprobe, ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", url.path])
-        return Double(s.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
-    }
-
-    static func audioTrackCount(_ url: URL) -> Int {
-        guard let ffprobe = tool("ffprobe") else { return 0 }
-        let s = capture(ffprobe, ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", url.path])
-        return s.split(whereSeparator: \.isNewline).count
+    static func audioTrackCount(_ url: URL) async -> Int {
+        (try? await AVURLAsset(url: url).loadTracks(withMediaType: .audio).count) ?? 0
     }
 
     static func compress(segments: [URL], to output: URL, workDir: URL, fps: Int, crf: Int, preset: String,
                          progress: @escaping @Sendable (Double) -> Void) async throws {
-        guard let ffmpeg = tool("ffmpeg") else { throw Failure("ffmpeg not found (brew install ffmpeg)") }
-        let total = max(0.1, segments.map(duration).reduce(0, +))
-        let audioTracks = audioTrackCount(segments[0])
+        guard let ffmpeg = tool("ffmpeg") else { throw Failure("ffmpeg was not found.\n\n\(installHelp)") }
+        var sum = 0.0
+        for segment in segments { sum += await duration(segment) }
+        let total = max(0.1, sum)
+        let audioTracks = await audioTrackCount(segments[0])
 
         var args = ["-y", "-hide_banner", "-loglevel", "error", "-nostats", "-progress", "pipe:1"]
         if segments.count == 1 {

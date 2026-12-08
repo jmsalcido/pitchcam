@@ -237,7 +237,8 @@ final class RecordingSession {
             for s in segments { try? fm.moveItem(at: s, to: rawDir.appendingPathComponent(s.lastPathComponent)) }
         }
         try? fm.removeItem(at: workDir)
-        return SaveResult(url: out, duration: Compressor.duration(out), bytes: fileSize(out), rawBytes: rawBytes,
+        let duration = await Compressor.duration(out)
+        return SaveResult(url: out, duration: duration, bytes: fileSize(out), rawBytes: rawBytes,
                           encodeSeconds: Int(Date().timeIntervalSince(started)))
     }
 
