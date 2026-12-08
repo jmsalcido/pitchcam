@@ -12,6 +12,20 @@ A Loom-style screen recorder for macOS, with a menu bar app and a terminal comma
 - **Cursor plus animated click ripples** (blue = left click, orange = right click, a dot while you hold the button)
 - 3‑2‑1 countdown, floating pause/stop pill (it does not appear in the video)
 - Saves a compact **H.264 MP4** (CRF 20, voice volume evened out, capped at 4K width, `faststart`) to `~/Movies/pitchcam/`
+- **Guided first-run setup**: a welcome window asks for each permission, shows when it's on and restarts PitchCam for you
+- Ships as a signed, notarized **DMG with its own ffmpeg**, so nothing else needs installing
+
+## Install from a DMG
+
+If someone sent you `PitchCam-<version>.dmg`, you don't need to build anything:
+
+1. Open the DMG and drag **PitchCam** into **Applications**.
+2. Open PitchCam from Applications. It has no Dock icon; it lives in the menu bar as ⏺.
+3. The **Welcome to PitchCam** window walks you through the Screen Recording, Camera and Microphone permissions. When
+   it asks, click **Restart PitchCam**: macOS only turns on Screen Recording after a restart, and PitchCam comes right
+   back to the same screen.
+
+That's it. Click ⏺ in the menu bar to record. See [Using it](#using-it) for the menu and shortcuts.
 
 ## Build it on a new Mac
 
@@ -106,8 +120,9 @@ It asks for an app-specific password (create one at appleid.apple.com). Then:
 ```
 
 This copies in the bundled ffmpeg and its license, signs everything with the hardened runtime, wraps it in
-`dist/PitchCam-<version>.dmg`, sends it to Apple for notarization and staples the result. Use `./make-dmg --no-notarize` for a quick signed-only build. The certificate and
-password stay in your keychain; nothing secret is stored in the repo, and `dist/`, `*.dmg` and `*.p12` are git-ignored.
+`dist/PitchCam-<version>.dmg`, sends it to Apple for notarization and staples the result. Use
+`./make-dmg --no-notarize` for a quick signed-only build. The certificate and password stay in your keychain; nothing
+secret is stored in the repo, and `dist/`, `*.dmg` and `*.p12` are git-ignored.
 
 ## Using it
 
@@ -176,9 +191,13 @@ text as `PitchCam.app/Contents/Resources/ffmpeg-LICENSE.txt`, with the versions 
 
 ## Troubleshooting
 
-- **"ffmpeg is needed to save recordings"** — run `brew install ffmpeg`. The app looks for it in the usual Homebrew
-  locations.
-- **Black or empty recording** — Screen Recording permission is missing or hasn't taken effect yet. Grant it, then
-  restart PitchCam (or the terminal).
+- **"ffmpeg is needed to save recordings"** — only happens with a `make-app` build (the DMG carries its own). Run
+  `brew install ffmpeg`; the alert's **Copy Install Command** button puts that command on the clipboard. PitchCam
+  finds it in the usual Homebrew locations without a restart.
+- **Black or empty recording** — Screen Recording permission is missing or hasn't taken effect yet. In the menu bar app
+  choose **Finish Setup…** (or **Setup & Permissions…**), turn it on and click **Restart PitchCam**. In the terminal,
+  allow your terminal app, then quit and reopen it.
+- **Can't find the welcome window** — PitchCam has no Dock icon, so the window can end up behind other apps. Bring it
+  back from the ⏺ menu → **Setup & Permissions…** (or **Finish Setup…**).
 - **Build fails with an SDK or Swift version error** — update Xcode / Command Line Tools; if you have several, point to
   the right one with `sudo xcode-select -s /Applications/Xcode.app`.
