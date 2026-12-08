@@ -1,4 +1,8 @@
-# pitchcam
+<p align="center">
+  <img src="docs/logo.svg" width="180" alt="pitchcam logo">
+</p>
+
+<h1 align="center">pitchcam</h1>
 
 A Loom-style screen recorder for macOS, with a menu bar app and a terminal command (macOS 15+, Apple silicon).
 
@@ -34,7 +38,7 @@ If you don't have Homebrew yet, get it from [brew.sh](https://brew.sh).
 ### 2. Get the code
 
 ```bash
-git clone <this-repo-url> pitchcam
+git clone https://github.com/jmsalcido/pitchcam.git
 ```
 
 ```bash

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="pitchcam logo: a smiling face bubble in front of a recording screen">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b2c38"/>
+      <stop offset="1" stop-color="#14151b"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7aa5ff"/>
+      <stop offset="1" stop-color="#4f86ff"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#ff3b30" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ff3b30" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- app tile -->
+  <rect x="52" y="52" width="408" height="408" rx="92" fill="url(#bg)"/>
+
+  <!-- screen -->
+  <rect x="116" y="148" width="284" height="186" rx="16" fill="none" stroke="#e4e4ea" stroke-width="14"/>
+
+  <!-- recording dot, gently pulsing -->
+  <circle cx="350" cy="196" r="44" fill="url(#glow)">
+    <animate attributeName="r" values="30;48;30" dur="2s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="350" cy="196" r="30" fill="#ff3b30"/>
+
+  <!-- cursor with a click ripple -->
+  <circle cx="262" cy="232" r="16" fill="none" stroke="#5b8cff" stroke-width="5" opacity=".9">
+    <animate attributeName="r" values="6;28" dur="2s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values=".9;0" dur="2s" repeatCount="indefinite"/>
+  </circle>
+  <path d="M262 232 l0 42 l11 -10 l9 20 l9 -4 l-9 -19 l15 -1 z" fill="#ffffff" stroke="#14151b" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- face bubble -->
+  <circle cx="160" cy="330" r="70" fill="url(#face)" stroke="#ffffff" stroke-width="9"/>
+  <!-- eyes (blink) -->
+  <g fill="#1b1d2a">
+    <ellipse cx="136" cy="320" rx="8" ry="11">
+      <animate attributeName="ry" values="11;11;1;11;11" keyTimes="0;.9;.94;.98;1" dur="4s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="184" cy="320" rx="8" ry="11">
+      <animate attributeName="ry" values="11;11;1;11;11" keyTimes="0;.9;.94;.98;1" dur="4s" repeatCount="indefinite"/>
+    </ellipse>
+  </g>
+  <circle cx="139" cy="315" r="3" fill="#fff"/>
+  <circle cx="187" cy="315" r="3" fill="#fff"/>
+  <!-- blush -->
+  <ellipse cx="118" cy="342" rx="11" ry="6" fill="#ff8fb1" opacity=".75"/>
+  <ellipse cx="202" cy="342" rx="11" ry="6" fill="#ff8fb1" opacity=".75"/>
+  <!-- smile -->
+  <path d="M146 344 q14 14 28 0" fill="none" stroke="#1b1d2a" stroke-width="6" stroke-linecap="round"/>
+</svg>
