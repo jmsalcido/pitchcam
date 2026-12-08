@@ -1,0 +1,31 @@
+#!/bin/zsh
+# Build PitchCam.app (menu bar recorder), install it and open it.
+#   ./make-app                    → ~/Applications/PitchCam.app
+#   ./make-app /Applications      → /Applications/PitchCam.app
+set -e
+cd "${0:A:h}"
+
+DEST="${1:-$HOME/Applications}"
+APP="$DEST/PitchCam.app"
+
+swift build -c release
+
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp .build/release/pitchcam "$APP/Contents/MacOS/PitchCam"
+cp Support/App-Info.plist "$APP/Contents/Info.plist"
+cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+
+# Sign with a real identity when there is one, so macOS keeps the
+# Screen Recording / Camera / Mic permissions across rebuilds.
+IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null \
+  | grep -E '"(Apple Development|Developer ID Application)' | head -1 | sed -E 's/.*"(.*)"/\1/')
+if [[ -n "$IDENTITY" ]]; then
+  codesign --force --sign "$IDENTITY" "$APP"
+else
+  echo "No signing identity found — signing ad hoc (permissions may need re-granting after each rebuild)."
+  codesign --force --sign - "$APP"
+fi
+
+pkill -x PitchCam 2>/dev/null && sleep 0.5 || true
+open "$APP"
+echo "✓ PitchCam is running — look for ⏺ in the menu bar.  ($APP)"

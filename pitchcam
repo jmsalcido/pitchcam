@@ -1,0 +1,3 @@
+#!/bin/zsh
+# Build (if needed) and run pitchcam. Pass any flags, e.g. ./pitchcam --area
+cd "${0:A:h}" && swift build -c release -q 2>&1 | grep -v "^$" ; exec .build/release/pitchcam "$@"

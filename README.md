@@ -1,0 +1,137 @@
+# pitchcam
+
+A Loom-style screen recorder for macOS, with a menu bar app and a terminal command (macOS 15+, Apple silicon).
+
+- Records the **whole screen, a window, or an area you drag** on screen
+- **Round face bubble** in a corner (drag it to move, double-click to resize)
+- Records the **microphone you pick**, and optionally the computer's sound
+- **Cursor plus animated click ripples** (blue = left click, orange = right click, a dot while you hold the button)
+- 3‑2‑1 countdown, floating pause/stop pill (it does not appear in the video)
+- Saves a compact **H.264 MP4** (CRF 20, voice volume evened out, capped at 4K width, `faststart`) to `~/Movies/pitchcam/`
+
+## Build it on a new Mac
+
+### 1. Install the tools
+
+| What | Why | How |
+|---|---|---|
+| macOS 15 (Sequoia) or later, Apple silicon | ScreenCaptureKit features the app uses | — |
+| Swift 6 toolchain (Xcode 16+ or its Command Line Tools) | builds the app | `xcode-select --install`, or install Xcode from the App Store |
+| ffmpeg | compresses the recording into the final MP4 | `brew install ffmpeg` |
+
+Check them:
+
+```bash
+swift --version
+```
+
+```bash
+which ffmpeg ffprobe
+```
+
+If you don't have Homebrew yet, get it from [brew.sh](https://brew.sh).
+
+### 2. Get the code
+
+```bash
+git clone <this-repo-url> pitchcam
+```
+
+```bash
+cd pitchcam
+```
+
+### 3. Build and install the menu bar app
+
+```bash
+./make-app
+```
+
+This builds a release binary, puts it in `~/Applications/PitchCam.app`, signs it and opens it. Look for ⏺ in the menu
+bar. To install somewhere else, pass the folder: `./make-app /Applications`.
+
+Or just use it from the terminal (it builds on first run):
+
+```bash
+./pitchcam --help
+```
+
+### 4. Grant permissions
+
+The first time, macOS asks for **Screen Recording**, **Camera** and **Microphone** access:
+
+- **Menu bar app** — the prompts are for **PitchCam**. Screen Recording takes effect after PitchCam restarts (the
+  permission alert has a Restart button).
+- **Terminal** — the prompts are for your terminal app (Terminal, iTerm, Ghostty…). Allow them, then quit and reopen
+  the terminal.
+
+You can review them later in **System Settings → Privacy & Security**.
+
+### About code signing
+
+`make-app` signs with your first **Apple Development** or **Developer ID Application** certificate if the Mac has one
+(sign in to Xcode → Settings → Accounts to get a free Apple Development one). With a real identity, macOS remembers the
+permissions across rebuilds. Without one it signs ad hoc, and you may need to grant the permissions again after each
+rebuild — if a permission seems stuck, remove PitchCam from the list in Privacy & Security and add it again.
+
+## Using it
+
+### Menu bar app
+
+Click ⏺ in the menu bar to record an **area, a whole screen or a window**, and to pick the **camera, mic,
+bubble size/corner, computer sound and countdown** (it remembers your picks). The icon turns into a red timer while
+recording; open it again for Pause, Restart, Stop & Save or Discard. Turn on **Open at Login** from the same menu.
+
+Shortcuts that work from any app:
+
+| | |
+|---|---|
+| `⌃⌥⌘R` | record an area · stop & save while recording |
+| `⌃⌥⌘S` | record the screen under the pointer · stop & save while recording |
+| `⌃⌥⌘P` | pause / resume |
+
+### Terminal
+
+```bash
+./pitchcam            # menus: what to record → mic → camera
+./pitchcam --area     # straight to drag-to-select
+./pitchcam --list     # screens, windows, mics, cameras
+./pitchcam --help     # every option
+```
+
+While recording: `space` pause/resume · `r` restart · `q` / Enter / Ctrl‑C stop & save.
+
+Example with everything set up front:
+
+```bash
+./pitchcam --area --mic "External" --cam "C920" --corner br --bubble l
+```
+
+Useful options: `--system-audio`, `--out DIR`, `--fps N`, `--crf N`, `--fast`, `--keep-raw`, `--no-countdown`.
+
+## Project layout
+
+```
+Package.swift            Swift package (one executable target, embeds Support/Info.plist into the binary)
+Sources/pitchcam/        all the code: recorder, menu bar, overlays, ffmpeg compressor, CLI options
+Support/Info.plist       usage strings for the terminal build (camera/mic)
+Support/App-Info.plist   Info.plist for PitchCam.app (menu bar only, no Dock icon)
+Support/AppIcon.icns     app icon
+make-app                 build + sign + install + open PitchCam.app
+pitchcam                 build (if needed) + run the terminal command
+```
+
+For a debug build without installing anything:
+
+```bash
+swift build
+```
+
+## Troubleshooting
+
+- **"ffmpeg is needed to save recordings"** — run `brew install ffmpeg`. The app looks for it in the usual Homebrew
+  locations.
+- **Black or empty recording** — Screen Recording permission is missing or hasn't taken effect yet. Grant it, then
+  restart PitchCam (or the terminal).
+- **Build fails with an SDK or Swift version error** — update Xcode / Command Line Tools; if you have several, point to
+  the right one with `sudo xcode-select -s /Applications/Xcode.app`.

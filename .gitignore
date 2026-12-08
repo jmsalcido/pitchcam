@@ -1,0 +1,45 @@
+# --- Swift Package Manager ---
+.build/
+.swiftpm/
+Packages/
+Package.resolved.orig
+*.xcodeproj/
+*.xcworkspace/
+!*.xcworkspace/contents.xcworkspacedata
+
+# --- Xcode ---
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+build/
+
+# --- Build output (make-app installs elsewhere, but just in case) ---
+*.app/
+*.dSYM/
+*.dSYM.zip
+*.ipa
+
+# --- Recordings that end up in the repo by accident ---
+*.mov
+*.mp4
+*.m4a
+
+# --- macOS ---
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.Spotlight-V100
+.Trashes
+
+# --- Editors ---
+.vscode/
+.idea/
+*.swp
+*~
+
+# --- Claude Code (local, per-machine settings) ---
+.claude/settings.local.json
