@@ -30,6 +30,9 @@ swift build -c release      # release build used by the scripts
 - Recording needs Screen Recording, Camera and Microphone permissions that a person grants in System Settings.
   An agent usually cannot exercise a real recording, so say so instead of claiming a capture change was verified.
 - `./make-app` kills any running `PitchCam` and opens a new one. Don't run it unless asked.
+- `./make-dmg` builds a Developer ID–signed, notarized `dist/PitchCam-<version>.dmg` (hardened runtime with
+  `Support/PitchCam.entitlements`). Notarization uploads to Apple and needs the owner's keychain profile, so don't run it
+  unless asked; `--no-notarize` signs only. Never commit `dist/`, DMGs, certificates or notary credentials.
 
 ## Layout
 
@@ -82,4 +85,5 @@ All code is in `Sources/pitchcam/` (one target, no modules):
 - **Shortcuts or menu items:** `MenuBar.swift` and the shortcut table in `README.md`.
 - **Encoding:** `Compressor.swift`, and the defaults in `RecordSettings`, `Options` and the README bullet
   (CRF 20, 4K width cap).
-- **Permissions or usage strings:** both `Support/Info.plist` and `Support/App-Info.plist`.
+- **Permissions or usage strings:** both `Support/Info.plist` and `Support/App-Info.plist`, and
+  `Support/PitchCam.entitlements` if the hardened runtime needs a new entitlement.

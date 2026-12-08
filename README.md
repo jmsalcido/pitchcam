@@ -78,6 +78,27 @@ You can review them later in **System Settings → Privacy & Security**.
 permissions across rebuilds. Without one it signs ad hoc, and you may need to grant the permissions again after each
 rebuild — if a permission seems stuck, remove PitchCam from the list in Privacy & Security and add it again.
 
+### Share a signed DMG with another Mac
+
+`make-dmg` builds a `PitchCam.dmg` that opens on any Apple silicon Mac with macOS 15+ without a Gatekeeper warning. It
+needs a **Developer ID Application** certificate (paid Apple Developer account) and, once per Mac, notarization
+credentials saved in the keychain:
+
+```bash
+xcrun notarytool store-credentials pitchcam-notary --apple-id <your-apple-id> --team-id <your-team-id>
+```
+
+It asks for an app-specific password (create one at appleid.apple.com). Then:
+
+```bash
+./make-dmg
+```
+
+This signs the app with the hardened runtime, wraps it in `dist/PitchCam-<version>.dmg`, sends it to Apple for
+notarization and staples the result. Use `./make-dmg --no-notarize` for a quick signed-only build. The certificate and
+password stay in your keychain; nothing secret is stored in the repo, and `dist/`, `*.dmg` and `*.p12` are git-ignored.
+The other Mac still needs `brew install ffmpeg`.
+
 ## Using it
 
 ### Menu bar app
@@ -121,7 +142,9 @@ Sources/pitchcam/        all the code: recorder, menu bar, overlays, ffmpeg comp
 Support/Info.plist       usage strings for the terminal build (camera/mic)
 Support/App-Info.plist   Info.plist for PitchCam.app (menu bar only, no Dock icon)
 Support/AppIcon.icns     app icon
+Support/PitchCam.entitlements  camera/mic entitlements for the hardened-runtime (DMG) build
 make-app                 build + sign + install + open PitchCam.app
+make-dmg                 build + sign + notarize dist/PitchCam-<version>.dmg for another Mac
 pitchcam                 build (if needed) + run the terminal command
 ```
 

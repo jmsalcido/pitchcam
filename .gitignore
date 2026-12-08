@@ -21,6 +21,15 @@ build/
 *.dSYM.zip
 *.ipa
 
+# --- Distribution (make-dmg) and signing material: never commit ---
+dist/
+*.dmg
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+.env
+
 # --- Recordings that end up in the repo by accident ---
 *.mov
 *.mp4

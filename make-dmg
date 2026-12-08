@@ -1,0 +1,65 @@
+#!/bin/zsh
+# Build a signed, notarized PitchCam.dmg to install on another Mac.
+#   ./make-dmg                → dist/PitchCam-<version>.dmg (signed, notarized, stapled)
+#   ./make-dmg --no-notarize  → signed only (for a quick local check)
+#
+# Needs a "Developer ID Application" certificate in the login keychain, and,
+# for notarization, credentials saved once in the keychain:
+#   xcrun notarytool store-credentials pitchcam-notary \
+#     --apple-id <your-apple-id> --team-id <your-team-id>
+# Nothing secret lives in this repo: the certificate and the app-specific
+# password stay in the keychain. Override the profile name with
+# NOTARY_PROFILE=<name>, or pick a certificate with SIGN_IDENTITY="<name>".
+set -euo pipefail
+cd "${0:A:h}"
+
+NOTARIZE=1
+[[ "${1:-}" == "--no-notarize" ]] && NOTARIZE=0
+PROFILE="${NOTARY_PROFILE:-pitchcam-notary}"
+
+IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
+  | grep '"Developer ID Application' | head -1 | sed -E 's/.*"(.*)"/\1/')}"
+if [[ -z "$IDENTITY" ]]; then
+  echo "No \"Developer ID Application\" certificate found in the keychain." >&2
+  echo "Create one at developer.apple.com (or Xcode → Settings → Accounts → Manage Certificates)." >&2
+  exit 1
+fi
+
+VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Support/App-Info.plist)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/pitchcam-dmg.XXXXXX")
+trap 'rm -rf "$WORK"' EXIT
+APP="$WORK/root/PitchCam.app"
+DMG="dist/PitchCam-$VERSION.dmg"
+
+echo "→ Building release binary"
+swift build -c release
+
+echo "→ Assembling PitchCam.app"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp .build/release/pitchcam "$APP/Contents/MacOS/PitchCam"
+cp Support/App-Info.plist "$APP/Contents/Info.plist"
+cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+
+echo "→ Signing with: $IDENTITY"
+codesign --force --timestamp --options runtime \
+  --entitlements Support/PitchCam.entitlements \
+  --sign "$IDENTITY" "$APP"
+codesign --verify --strict --verbose=2 "$APP"
+
+echo "→ Creating $DMG"
+ln -s /Applications "$WORK/root/Applications"
+mkdir -p dist
+rm -f "$DMG"
+hdiutil create -volname "PitchCam" -srcfolder "$WORK/root" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
+codesign --force --timestamp --sign "$IDENTITY" "$DMG"
+
+if (( NOTARIZE )); then
+  echo "→ Notarizing (keychain profile: $PROFILE) — this usually takes a few minutes"
+  xcrun notarytool submit "$DMG" --keychain-profile "$PROFILE" --wait
+  xcrun stapler staple "$DMG"
+  spctl --assess --type open --context context:primary-signature --verbose "$DMG"
+  echo "✓ $DMG is signed and notarized — copy it to the other Mac and drag PitchCam to Applications."
+else
+  echo "✓ $DMG is signed but NOT notarized — Gatekeeper on another Mac will block it."
+fi
+echo "  The other Mac also needs ffmpeg: brew install ffmpeg"
