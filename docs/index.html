@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PitchCam — free screen recorder with a webcam bubble for macOS</title>
+<meta name="description" content="PitchCam is a free screen recorder for macOS. Record your screen, a window or an area with a round webcam bubble, your mic, system audio and animated click ripples. Saves a compact MP4.">
+<meta name="keywords" content="macOS screen recorder, screen recording with webcam, webcam bubble, record screen and camera mac, open source screen recorder, menu bar screen recorder, ScreenCaptureKit">
+<link rel="canonical" href="https://jmsalcido.github.io/pitchcam/">
+<meta name="theme-color" content="#14151b">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="og.png">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PitchCam">
+<meta property="og:title" content="PitchCam — screen recorder with a webcam bubble for macOS">
+<meta property="og:description" content="Record your screen, a window or an area with a round face bubble, your mic and click ripples. Free, with source on GitHub.">
+<meta property="og:url" content="https://jmsalcido.github.io/pitchcam/">
+<meta property="og:image" content="https://jmsalcido.github.io/pitchcam/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PitchCam — screen recorder with a webcam bubble for macOS">
+<meta name="twitter:description" content="Record your screen with a round face bubble, your mic and click ripples. Free, with source on GitHub.">
+<meta name="twitter:image" content="https://jmsalcido.github.io/pitchcam/og.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "PitchCam",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "macOS 15 or later (Apple silicon)",
+  "description": "Screen recorder for macOS with a round webcam bubble, microphone and system audio, and animated click ripples. Menu bar app and terminal command.",
+  "url": "https://jmsalcido.github.io/pitchcam/",
+  "downloadUrl": "https://github.com/jmsalcido/pitchcam/releases/latest",
+  "softwareVersion": "1.0",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+
+<style>
+  :root {
+    --bg: #edf0f5;
+    --card: #ffffff;
+    --line: #d5dae4;
+    --text: #1b1d2a;
+    --muted: #5b6072;
+    --link: #2f63d8;
+    --red: #ff3b30;
+    --blue: #5b8cff;
+    --orange: #ff9f0a;
+    --face1: #7aa5ff;
+    --face2: #4f86ff;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  [id] { scroll-margin-top: 30px; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, kbd, pre { font-family: var(--mono); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* menu bar (site nav, drawn as the macOS menu bar) */
+  .mb {
+    position: sticky; top: 0; z-index: 20; height: 30px; display: flex; align-items: center; gap: 4px; padding: 0 10px;
+    font: 13.5px/1 -apple-system, system-ui, sans-serif; color: #1d1d1f;
+    background: rgba(236, 237, 242, .78); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+    box-shadow: 0 .5px 0 rgba(0,0,0,.25);
+  }
+  .mb a, .mb button { color: inherit; padding: 5px 9px; border-radius: 5px; font: inherit; background: none; border: 0; cursor: default; white-space: nowrap; }
+  .mb a:hover { text-decoration: none; background: rgba(0,0,0,.08); }
+  .mb a:focus-visible, .mb button:focus-visible { outline: 2px solid #4f86ff; outline-offset: -2px; }
+  .mb .apple { padding: 5px 10px; display: inline-flex; }
+  .mb .apple svg { width: 14px; height: 16px; }
+  .mb .app { font-weight: 700; }
+  .mb .tray { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+  .mb .tray span { padding: 5px 8px; }
+  .mb .status { display: inline-flex; align-items: center; padding: 4px 8px; }
+  .mb .status[aria-expanded="true"] { background: rgba(0,0,0,.14); }
+  .mb .status svg { width: 17px; height: 17px; display: block; }
+  .mb .clock { font-variant-numeric: tabular-nums; }
+  @media (max-width: 720px) { .mb .nav-extra, .mb .wifi { display: none; } }
+
+  /* hero: the desktop under the menu bar */
+  .hero { position: relative; background: #23345c; color: #f4f6fb; padding: 88px 0 96px; }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; }
+  .hero .copy { max-width: 640px; }
+  .hero h1 { font: 700 clamp(42px, 5.6vw, 68px)/1.02 -apple-system, system-ui, sans-serif; letter-spacing: -.035em; margin: 0 0 24px; max-width: 13ch; }
+  .lede { font-size: 19px; line-height: 1.55; color: #c9d2e8; max-width: 34em; margin: 0 0 36px; }
+  .lede code { font-size: .9em; color: #f4f6fb; }
+  .hero .cta { justify-content: flex-start; align-items: center; gap: 26px; }
+  .hero .btn.primary { background: #fff; color: #1d1d1f; border-radius: 10px; padding: 13px 22px; }
+  .hero .btn.primary:hover { transform: none; background: #e9ecf4; }
+  .hero .src { color: #f4f6fb; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(244,246,251,.4); }
+  .hero .src:hover { text-decoration-color: #f4f6fb; }
+  .hero .req { color: #9fb0d6; margin-top: 22px; font-size: 14.5px; }
+
+  /* the PitchCam menu, open under its status item */
+  .menu {
+    position: absolute; top: 3px; right: 96px; width: 312px; padding: 5px; border-radius: 10px; color: #1d1d1f;
+    font: 13.5px/1 -apple-system, system-ui, sans-serif;
+    background: rgba(242, 242, 246, .94); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    box-shadow: 0 0 0 .5px rgba(0,0,0,.28), 0 18px 48px rgba(6, 12, 30, .45);
+  }
+  .menu[hidden] { display: none; }
+  .menu li { list-style: none; display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 9px 0 6px; border-radius: 5px; white-space: nowrap; }
+  .menu ul { margin: 0; padding: 0; }
+  .menu li:hover, .menu li.on { background: #4f86ff; color: #fff; }
+  .menu li:hover .k, .menu li.on .k { color: rgba(255,255,255,.85); }
+  .menu li.sep { height: 1px; margin: 5px 9px; padding: 0; background: rgba(0,0,0,.12); border-radius: 0; }
+  .menu li.sep:hover { background: rgba(0,0,0,.12); }
+  .menu li.dim { color: #8a8a90; }
+  .menu li.dim:hover { background: none; color: #8a8a90; }
+  .menu .i { width: 16px; display: grid; place-items: center; flex: none; }
+  .menu .i svg { width: 15px; height: 15px; }
+  .menu .k { margin-left: auto; color: #8a8a90; letter-spacing: .04em; }
+  .menu .chev { margin-left: auto; font-size: 11px; opacity: .55; }
+  @media (max-width: 880px) {
+    .hero { padding: 56px 0 64px; }
+    .menu { position: relative; top: 0; left: 0 !important; right: auto; max-width: 100%; }
+  }
+  .req { margin-top: 16px; font-size: 14px; color: var(--muted); }
+  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px; border-radius: 10px; font: 600 16px var(--sans); background: #fff; color: #1d1d1f; }
+  .btn:hover { text-decoration: none; background: #e9ecf4; }
+  .btn svg { width: 18px; height: 18px; }
+
+  /* demo */
+  .demo { margin: 72px auto 0; max-width: 940px; }
+  .mac {
+    position: relative; border-radius: 14px; overflow: hidden; text-align: left;
+    background: #0b0c10; border: 1px solid #2c2d3a;
+    box-shadow: 0 24px 60px rgba(0,0,0,.5);
+  }
+  .menubar { height: 28px; display: flex; align-items: center; gap: 16px; padding: 0 14px; font-size: 13px; color: #cfd0da; background: rgba(40,41,52,.9); }
+  .menubar b { font-weight: 600; }
+  .menubar .right { margin-left: auto; display: flex; gap: 14px; align-items: center; }
+  .rec-timer { display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border-radius: 6px; background: var(--red); color: #fff; font: 600 12px var(--mono); }
+  .rec-timer::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; }
+  .desk { position: relative; aspect-ratio: 16 / 9; background:
+      radial-gradient(120% 90% at 10% 0%, #2a3560 0%, transparent 55%),
+      radial-gradient(90% 80% at 100% 100%, #4a2340 0%, transparent 55%), #12131a; }
+  .win { position: absolute; left: 7%; top: 9%; width: 70%; height: 72%; border-radius: 12px; background: #1d1e27; border: 1px solid #30313e; box-shadow: 0 20px 50px rgba(0,0,0,.5); overflow: hidden; }
+  .win .bar { height: 30px; display: flex; gap: 7px; align-items: center; padding: 0 12px; background: #24252f; }
+  .win .bar i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; }
+  .win .bar i:nth-child(2) { background: #febc2e; } .win .bar i:nth-child(3) { background: #28c840; }
+  .slide { padding: 5% 7%; height: calc(100% - 30px); }
+  .slide .t { height: 16px; width: 46%; border-radius: 6px; background: #e8e9f2; margin-bottom: 18px; }
+  .slide .l { height: 9px; border-radius: 5px; background: #3a3c4c; margin: 11px 0; }
+  .chart { display: flex; align-items: flex-end; gap: 4%; height: 38%; margin-top: 7%; }
+  .chart span { flex: 1; border-radius: 6px 6px 2px 2px; background: linear-gradient(var(--face1), var(--face2)); animation: grow 6s ease-in-out infinite; transform-origin: bottom; }
+  @keyframes grow { 0%, 12% { transform: scaleY(.15); } 30%, 100% { transform: scaleY(1); } }
+  .area { position: absolute; left: 5%; top: 5%; width: 74%; height: 78%; border: 2px dashed rgba(255,255,255,.55); border-radius: 10px; pointer-events: none; }
+  .bubble {
+    position: absolute; right: 5%; bottom: 7%; width: 19%; aspect-ratio: 1; border-radius: 50%;
+    border: 4px solid #fff; background: radial-gradient(circle at 50% 35%, var(--face1), var(--face2));
+    box-shadow: 0 14px 40px rgba(0,0,0,.55); overflow: hidden;
+  }
+  .bubble svg { width: 100%; height: 100%; display: block; }
+  .ctrl { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 7px 14px; border-radius: 99px; background: rgba(20,21,27,.9); border: 1px solid #3a3b48; font: 600 12px var(--mono); color: #fff; }
+  .ctrl .b { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #2e2f3b; }
+  .ctrl .stop { background: var(--red); }
+  .ctrl .stop::after { content: ""; width: 8px; height: 8px; border-radius: 2px; background: #fff; }
+  .ctrl .pause::after { content: ""; width: 8px; height: 9px; border-left: 3px solid #fff; border-right: 3px solid #fff; box-sizing: border-box; }
+  .ctrl small { font: 500 10px var(--sans); color: #8d8fa0; }
+  .cursor { position: absolute; width: 22px; height: 22px; left: 0; top: 0; animation: move 6s ease-in-out infinite; z-index: 3; }
+  .cursor svg { width: 22px; height: 22px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+  .ripple { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--blue); opacity: 0; }
+  .ripple.r1 { animation: rip1 6s infinite; }
+  .ripple.r2 { animation: rip2 6s infinite; border-color: var(--orange); }
+  @keyframes move {
+    0% { transform: translate(560%, 900%); }
+    18% { transform: translate(1150%, 1000%); }
+    28% { transform: translate(1150%, 1000%); }
+    48% { transform: translate(1700%, 520%); }
+    60% { transform: translate(1700%, 520%); }
+    82% { transform: translate(800%, 1250%); }
+    100% { transform: translate(560%, 900%); }
+  }
+  @keyframes rip1 { 0%, 19% { opacity: 0; transform: scale(.2); } 20% { opacity: 1; transform: scale(.3); } 28% { opacity: 0; transform: scale(1.8); } 100% { opacity: 0; } }
+  @keyframes rip2 { 0%, 50% { opacity: 0; transform: scale(.2); } 51% { opacity: 1; transform: scale(.3); } 59% { opacity: 0; transform: scale(1.8); } 100% { opacity: 0; } }
+  h1, h2 { text-wrap: balance; }
+  .menubar span, .ctrl { white-space: nowrap; }
+  @media (max-width: 600px) { .menubar .right span:last-child, .ctrl small, .menubar > span:nth-of-type(n+3) { display: none; } .ctrl { padding: 5px 10px; } }
+  .caption { text-align: center; color: var(--muted); font-size: 14px; margin-top: 18px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+
+  /* page body: a light, cool sheet under the blue desktop */
+  main.wrap { padding-bottom: 120px; }
+  .st { width: 1.05em; height: 1.05em; vertical-align: -.17em; }
+  main > section { padding-top: 112px; }
+  h2 { font: 700 clamp(30px, 3.6vw, 40px)/1.1 -apple-system, system-ui, sans-serif; letter-spacing: -.025em; margin: 0 0 16px; max-width: 22ch; }
+  h3 { font: 650 19px/1.3 -apple-system, system-ui, sans-serif; letter-spacing: -.01em; margin: 0 0 10px; }
+  .sub { color: var(--muted); max-width: 36em; margin: 0 0 48px; font-size: 18px; }
+  code { font-size: .88em; background: rgba(27,29,42,.06); padding: 1px 5px; border-radius: 4px; }
+  .hero code { background: none; padding: 0; }
+
+  /* features, in the order you meet them */
+  .phases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; }
+  .phases ul { margin: 0; padding: 0; list-style: none; }
+  .phases li { padding: 0 0 14px 18px; position: relative; color: #353949; font-size: 16.5px; }
+  .phases li::before { content: ""; position: absolute; left: 0; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+  .phases .during li::before { background: var(--blue); }
+  .phases .after li::before { background: var(--red); }
+  .phase-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .phase-head h3 { margin: 0; }
+  .phase-head svg { width: 22px; height: 22px; flex: none; }
+  @media (max-width: 860px) { .phases { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
+
+  /* click-ripple try-it box */
+  .pad {
+    position: relative; margin-top: 56px; height: 260px; border-radius: 12px; overflow: hidden; cursor: default;
+    background: #fff; border: 2px dashed #9aa3b8; touch-action: none; user-select: none; -webkit-user-select: none;
+    display: grid; place-items: center; text-align: center;
+  }
+  .pad p { margin: 0; color: var(--muted); font-size: 16px; max-width: 30em; padding: 0 24px; pointer-events: none; }
+  .pad p b { color: var(--text); }
+  .pad .rp { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; border: 3px solid var(--blue); pointer-events: none; animation: padrip .55s ease-out forwards; }
+  .pad .rp.right { border-color: var(--orange); }
+  .pad .hold { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--blue); opacity: .8; pointer-events: none; }
+  .pad .hold.right { background: var(--orange); }
+  @keyframes padrip { from { transform: scale(.25); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+
+  /* install: a real sequence, so it is numbered */
+  .install { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 64px; align-items: start; }
+  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 44px 1fr; padding: 0 0 26px; }
+  ol.steps li::before { content: counter(s); font: 700 30px/1 -apple-system, system-ui, sans-serif; color: var(--face2); font-variant-numeric: tabular-nums; }
+  ol.steps p { margin: 4px 0 0; color: #353949; }
+  .aside h3 { margin-top: 4px; }
+  .aside p { color: #353949; margin: 0 0 16px; }
+  @media (max-width: 860px) { .install { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+
+  /* shortcuts and terminal */
+  .use { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 860px) { .use { grid-template-columns: minmax(0, 1fr); } }
+  .keys { background: #fff; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
+  .keys div { display: flex; align-items: center; gap: 16px; padding: 14px 18px; }
+  .keys div + div { box-shadow: 0 -1px 0 var(--line); }
+  .keys span { color: #353949; font-size: 16px; }
+  .keys .combo { flex: none; width: 124px; display: flex; gap: 4px; }
+  kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 6px; background: #f3f4f7; box-shadow: inset 0 -2px 0 #cfd4de, 0 0 0 1px #cfd4de; font: 500 13.5px -apple-system, system-ui, sans-serif; color: var(--text); }
+  .use .note { color: var(--muted); font-size: 15.5px; margin: 16px 2px 0; }
+  .term { border-radius: 12px; overflow: hidden; background: #1b1d2a; box-shadow: 0 0 0 1px #2c2f40; }
+  .term .tb { height: 30px; display: flex; align-items: center; gap: 7px; padding: 0 12px; background: #262938; }
+  .term .tb i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; }
+  .term .tb i:nth-child(2) { background: #febc2e; } .term .tb i:nth-child(3) { background: #28c840; }
+  .term .tb span { margin: 0 auto; transform: translateX(-24px); color: #9097ad; font-size: 12.5px; }
+  pre { margin: 0; padding: 18px 20px 20px; overflow-x: auto; font: 13.5px/1.75 var(--mono); color: #dfe3ef; }
+  pre .c { color: #7d84a0; }
+  pre .p { color: #8aa9ff; user-select: none; }
+  .term + .note kbd { min-width: 22px; height: 22px; font-size: 12.5px; }
+
+  /* help */
+  .faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 56px; }
+  .faq p { margin: 0; color: #353949; font-size: 16.5px; }
+  @media (max-width: 760px) { .faq { grid-template-columns: minmax(0, 1fr); } }
+
+  /* closing: back to the desktop */
+  .closing { background: #23345c; color: #f4f6fb; padding: 72px 0 40px; }
+  .get { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; padding-bottom: 64px; }
+  .get img { width: 76px; height: 76px; flex: none; }
+  .get h2 { font-size: 28px; margin: 0 0 4px; }
+  .get p { margin: 0; color: #c9d2e8; }
+  .get .cta { margin-left: auto; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .get .src { color: #f4f6fb; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(244,246,251,.4); }
+  .closing footer { padding-top: 28px; box-shadow: 0 -1px 0 rgba(255,255,255,.14); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 40px; font-size: 14px; color: #9fb0d6; }
+  .closing footer p { margin: 0; max-width: 40em; }
+  .closing footer a { color: #dfe6f7; }
+  @media (max-width: 720px) { .get .cta { margin-left: 0; } }
+</style>
+</head>
+<body>
+
+<nav class="mb" aria-label="Site">
+  <a class="apple" href="#top" aria-label="Top of page"><svg viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.7 2 5.7 1.1 7.3c-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM11.6 2.9c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.4-.6 3.1-1.5z"/></svg></a>
+  <a class="app" href="#top">PitchCam</a>
+  <a href="#features">Features</a>
+  <a class="nav-extra" href="#install">Install</a>
+  <a class="nav-extra" href="#use">Shortcuts</a>
+  <a class="nav-extra" href="#faq">Help</a>
+  <a class="nav-extra" href="https://github.com/jmsalcido/pitchcam">GitHub</a>
+  <div class="tray">
+    <button class="status" id="status" aria-expanded="true" aria-controls="pc-menu" aria-label="PitchCam menu">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.6" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="10" r="4" fill="currentColor"/></svg>
+    </button>
+    <span class="wifi" aria-hidden="true"><svg viewBox="0 0 20 16" width="17" height="14" fill="currentColor"><path d="M10 13.6 12.2 11a3.2 3.2 0 0 0-4.4 0zM10 4.2c2.7 0 5.2 1 7 2.8l1.4-1.6A12 12 0 0 0 10 2a12 12 0 0 0-8.4 3.4L3 7a9.9 9.9 0 0 1 7-2.8zm0 3.4c1.8 0 3.4.7 4.6 1.8L16 7.8a8.3 8.3 0 0 0-12 0l1.4 1.6A6.4 6.4 0 0 1 10 7.6z"/></svg></span>
+    <span class="clock" id="clock">Mon 9:41</span>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="copy">
+      <h1>Record your screen with your face in the corner.</h1>
+      <p class="lede">PitchCam sits in your menu bar. Pick an area, a window or the whole screen, talk it through with your webcam in a round bubble, and stop. Your MP4 is waiting in <code>~/Movies/pitchcam</code>.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/jmsalcido/pitchcam/releases/latest">Download for Mac</a>
+        <a class="src" href="https://github.com/jmsalcido/pitchcam">Read the source on GitHub</a>
+      </div>
+      <p class="req">Free. Needs macOS 15 or later on an Apple silicon Mac.</p>
+    </div>
+
+    <div class="menu" id="pc-menu" aria-label="The PitchCam menu, as it looks in the app">
+      <ul>
+        <li class="on"><span class="i"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.2 1.6"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/></svg></span>Record Area…<span class="k">⌃⌥⌘R</span></li>
+        <li><span class="i"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="2" width="13" height="9" rx="1.2"/><path d="M5.5 14h5M8 11v3"/></svg></span>Record Entire Screen<span class="chev">▶</span></li>
+        <li><span class="i"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13"/></svg></span>Record Window<span class="chev">▶</span></li>
+        <li class="sep"></li>
+        <li><span class="i"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="4" width="10" height="8" rx="1.5"/><path d="M11 7l4-2.2v6.4L11 9"/></svg></span>Camera: FaceTime HD Camera<span class="chev">▶</span></li>
+        <li><span class="i"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5"/><path d="M3 8a5 5 0 0 0 10 0M8 13v2"/></svg></span>Microphone: MacBook Pro<span class="chev">▶</span></li>
+        <li><span class="i"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.5"/><circle cx="8" cy="6.5" r="2.2"/><path d="M4 12.6a4.6 4.6 0 0 1 8 0"/></svg></span>Face Bubble<span class="chev">▶</span></li>
+        <li><span class="i">✓</span>Record Computer Sound</li>
+        <li><span class="i">✓</span>3-Second Countdown</li>
+        <li class="sep"></li>
+        <li><span class="i"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 4a1 1 0 0 1 1-1h3.5l1.5 1.6h6a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/></svg></span>Open Recordings Folder</li>
+        <li><span class="i"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M8 1.5l5.5 2v4c0 3.2-2.3 5.6-5.5 7-3.2-1.4-5.5-3.8-5.5-7v-4z"/><path d="M5.5 8l1.8 1.8L10.8 6"/></svg></span>Setup &amp; Permissions…</li>
+        <li><span class="i"></span>Open at Login</li>
+        <li class="sep"></li>
+        <li class="dim"><span class="i"></span>⌃⌥⌘P pauses while recording</li>
+        <li><span class="i"></span>Quit PitchCam<span class="k">⌘Q</span></li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+    <div class="demo" aria-hidden="true">
+      <div class="mac">
+        <div class="menubar">
+          <b>Keynote</b><span>File</span><span>Edit</span><span>View</span>
+          <span class="right"><span class="rec-timer">02:14</span><span>Mon 9:41</span></span>
+        </div>
+        <div class="desk">
+          <div class="win">
+            <div class="bar"><i></i><i></i><i></i></div>
+            <div class="slide">
+              <div class="t"></div>
+              <div class="l" style="width:78%"></div>
+              <div class="l" style="width:62%"></div>
+              <div class="chart"><span style="height:40%"></span><span style="height:58%"></span><span style="height:52%"></span><span style="height:76%"></span><span style="height:100%"></span></div>
+            </div>
+          </div>
+          <div class="area"></div>
+          <div class="cursor">
+            <span class="ripple r1"></span><span class="ripple r2"></span>
+            <svg viewBox="0 0 24 24"><path d="M3 2v18l5-4.6 3.4 7.4 3.2-1.4-3.3-7.2H18z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="bubble">
+            <svg viewBox="0 0 140 140">
+              <ellipse cx="46" cy="62" rx="8" ry="11" fill="#1b1d2a"><animate attributeName="ry" values="11;11;1;11;11" keyTimes="0;.9;.94;.98;1" dur="4s" repeatCount="indefinite"/></ellipse>
+              <ellipse cx="94" cy="62" rx="8" ry="11" fill="#1b1d2a"><animate attributeName="ry" values="11;11;1;11;11" keyTimes="0;.9;.94;.98;1" dur="4s" repeatCount="indefinite"/></ellipse>
+              <circle cx="49" cy="57" r="3" fill="#fff"/><circle cx="97" cy="57" r="3" fill="#fff"/>
+              <ellipse cx="30" cy="84" rx="11" ry="6" fill="#ff8fb1" opacity=".75"/><ellipse cx="110" cy="84" rx="11" ry="6" fill="#ff8fb1" opacity=".75"/>
+              <path d="M56 86 q14 14 28 0" fill="none" stroke="#1b1d2a" stroke-width="6" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="ctrl"><span class="b pause"></span><span class="b stop"></span>02:14 <small>not in the video</small></div>
+        </div>
+      </div>
+      <p class="caption">A recording in progress. Everything inside the dashed area is captured, bubble and clicks included.</p>
+    </div>
+</div>
+
+<main class="wrap">
+
+  <section id="features">
+    <h2>What happens before, during and after a recording</h2>
+    <p class="sub">PitchCam does one job: a quick video of your screen with you in it, for a demo, a bug report or an update you'd rather show than type.</p>
+    <div class="phases">
+      <div class="before">
+        <div class="phase-head"><svg viewBox="0 0 24 24" fill="none" stroke="#5b6072" stroke-width="1.8" stroke-dasharray="3 2.4"><rect x="2.5" y="4" width="19" height="16" rx="2"/></svg><h3>Before you start</h3></div>
+        <ul>
+          <li>Record the whole screen, one window, or an area you drag.</li>
+          <li>Pick the camera and microphone. PitchCam remembers them next time.</li>
+          <li>Put the face bubble in any corner, in one of four sizes.</li>
+          <li>Turn on your Mac's own sound if the video needs it.</li>
+          <li>A 3, 2, 1 countdown gives you a breath before it starts.</li>
+        </ul>
+      </div>
+      <div class="during">
+        <div class="phase-head"><svg viewBox="0 0 24 24" fill="none" stroke="#5b8cff" stroke-width="1.8"><circle cx="12" cy="12" r="3.2" fill="#5b8cff" stroke="none"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="10.5" opacity=".4"/></svg><h3>While you talk</h3></div>
+        <ul>
+          <li>Every click shows a ripple: blue for a left click, orange for a right click, and a dot while you hold the button.</li>
+          <li>Drag the bubble to move it. Double-click it to change its size.</li>
+          <li>Pause, restart or stop from a small floating pill. The pill never appears in the video.</li>
+          <li>Or use <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>P</kbd> to pause from any app.</li>
+        </ul>
+      </div>
+      <div class="after">
+        <div class="phase-head"><svg viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><rect x="8.5" y="8.5" width="7" height="7" rx="1.2" fill="#ff3b30" stroke="none"/></svg><h3>When you stop</h3></div>
+        <ul>
+          <li>You get one MP4 in <code>~/Movies/pitchcam</code>, small enough to drop into Slack or an email.</li>
+          <li>Your voice is evened out so quiet and loud parts sound alike.</li>
+          <li>Video plays in every browser and player, up to 4K wide.</li>
+          <li>Nothing is uploaded. There's no account, watermark or time limit.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pad" id="pad">
+      <p><b>Try the click ripples here.</b> Click anywhere in this box. Right-click, and press and hold, work too.</p>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Install</h2>
+    <p class="sub">The download is a disk image, signed and checked by Apple, with everything PitchCam needs inside.</p>
+    <div class="install">
+      <ol class="steps">
+        <li><div><h3>Download and drag</h3><p>Get <a href="https://github.com/jmsalcido/pitchcam/releases/latest">the latest release</a>, open the DMG and drag PitchCam into Applications.</p></div></li>
+        <li><div><h3>Open it</h3><p>PitchCam has no Dock icon. Look for the <svg class="st" viewBox="0 0 20 20" fill="none" role="img" aria-label="record icon"><circle cx="10" cy="10" r="7.6" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="10" r="4" fill="currentColor"/></svg> in your menu bar. A welcome window opens the first time.</p></div></li>
+        <li><div><h3>Allow screen, camera and microphone</h3><p>The welcome window asks for each one and shows when it's on. When it asks, click Restart PitchCam: macOS only turns on screen recording after a restart.</p></div></li>
+      </ol>
+      <div class="aside">
+        <h3>Build it yourself</h3>
+        <p>You need Xcode 16 or its Command Line Tools, and ffmpeg from Homebrew.</p>
+        <div class="term">
+          <div class="tb"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre><span class="p">%</span> brew install ffmpeg
+<span class="p">%</span> git clone https://github.com/jmsalcido/pitchcam.git
+<span class="p">%</span> cd pitchcam
+<span class="p">%</span> ./make-app</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="use">
+    <h2>Shortcuts, and the terminal</h2>
+    <p class="sub">The menu bar app remembers your camera, microphone and bubble. These shortcuts work from any app, with no extra permission.</p>
+    <div class="use">
+      <div>
+        <div class="keys">
+          <div><span class="combo"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>R</kbd></span><span>Record an area. Press again to stop and save.</span></div>
+          <div><span class="combo"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>S</kbd></span><span>Record the screen under the pointer. Press again to stop and save.</span></div>
+          <div><span class="combo"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>P</kbd></span><span>Pause or resume.</span></div>
+        </div>
+        <p class="note">While recording, the <svg class="st" viewBox="0 0 20 20" fill="none" role="img" aria-label="record icon"><circle cx="10" cy="10" r="7.6" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="10" r="4" fill="currentColor"/></svg> becomes a red timer. Open it to pause, restart, stop and save, or throw the take away.</p>
+      </div>
+      <div>
+        <div class="term">
+          <div class="tb"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre><span class="p">%</span> ./pitchcam            <span class="c"># asks: what, mic, camera</span>
+<span class="p">%</span> ./pitchcam --area     <span class="c"># drag to select</span>
+<span class="p">%</span> ./pitchcam --list     <span class="c"># screens, windows, devices</span>
+<span class="p">%</span> ./pitchcam --area --mic "External" \
+      --cam "C920" --corner br --bubble l</pre>
+        </div>
+        <p class="note">While it records, <kbd>space</kbd> pauses, <kbd>r</kbd> restarts and <kbd>q</kbd> stops and saves. See <code>--help</code> for every option.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2>Help</h2>
+    <p class="sub">The answers to what people ask most.</p>
+    <div class="faq">
+      <div><h3>Which Macs does it run on?</h3><p>Any Apple silicon Mac (M1 or newer) with macOS 15 Sequoia or later.</p></div>
+      <div><h3>Is it free?</h3><p>Yes. There's no account, no watermark and no time limit, and the source is on <a href="https://github.com/jmsalcido/pitchcam">GitHub</a>.</p></div>
+      <div><h3>My recording is black or empty</h3><p>Screen recording isn't on yet. Open the <svg class="st" viewBox="0 0 20 20" fill="none" role="img" aria-label="record icon"><circle cx="10" cy="10" r="7.6" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="10" r="4" fill="currentColor"/></svg> menu, choose Setup &amp; Permissions…, turn it on and click Restart PitchCam.</p></div>
+      <div><h3>I can't find the welcome window</h3><p>It can hide behind other apps because PitchCam has no Dock icon. Bring it back from the <svg class="st" viewBox="0 0 20 20" fill="none" role="img" aria-label="record icon"><circle cx="10" cy="10" r="7.6" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="10" r="4" fill="currentColor"/></svg> menu with Setup &amp; Permissions….</p></div>
+      <div><h3>Does the pause and stop pill show up in the video?</h3><p>No, it's left out of every recording. The face bubble and click ripples are recorded, on purpose.</p></div>
+      <div><h3>Where do my videos go?</h3><p>To <code>~/Movies/pitchcam</code>. Choose Open Recordings Folder in the menu to jump there.</p></div>
+    </div>
+  </section>
+</main>
+
+<div class="closing">
+  <div class="wrap">
+    <div class="get">
+      <img src="logo.svg" alt="">
+      <div>
+        <h2>PitchCam 1.0</h2>
+        <p>Free, for macOS 15 or later on Apple silicon.</p>
+      </div>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/jmsalcido/pitchcam/releases/latest">Download for Mac</a>
+        <a class="src" href="https://github.com/jmsalcido/pitchcam/issues">Report a problem</a>
+      </div>
+    </div>
+    <footer>
+      <p>PitchCam encodes video with <a href="https://ffmpeg.org">FFmpeg</a> and <a href="https://www.videolan.org/developers/x264.html">x264</a>, free software under the GNU GPL, version 2 or later. FFmpeg is a trademark of Fabrice Bellard. macOS is a trademark of Apple Inc.</p>
+      <p><a href="https://github.com/jmsalcido/pitchcam">Source on GitHub</a></p>
+    </footer>
+  </div>
+</div>
+
+<script>
+  // The status item opens and closes the menu, like the real one.
+  const s = document.getElementById("status"), m = document.getElementById("pc-menu");
+  s.addEventListener("click", () => { const open = s.getAttribute("aria-expanded") !== "true"; s.setAttribute("aria-expanded", open); m.hidden = !open; });
+  const c = document.getElementById("clock"), tick = () => { c.textContent = new Date().toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(",", ""); };
+  tick(); setInterval(tick, 30000);
+  // Click ripples, like the ones PitchCam draws: blue left, orange right, a dot while held.
+  const pad = document.getElementById("pad");
+  pad.addEventListener("contextmenu", e => e.preventDefault());
+  pad.addEventListener("pointerdown", e => {
+    const r = pad.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, side = e.button === 2 ? " right" : "";
+    const at = el => { el.style.left = x + "px"; el.style.top = y + "px"; pad.appendChild(el); return el; };
+    const rp = Object.assign(document.createElement("span"), { className: "rp" + side });
+    at(rp).addEventListener("animationend", () => rp.remove());
+    const dot = at(Object.assign(document.createElement("span"), { className: "hold" + side }));
+    const up = () => { dot.remove(); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+    addEventListener("pointerup", up); addEventListener("pointercancel", up);
+  });
+  // Hang the menu under its status item, as macOS does.
+  const place = () => { const max = document.documentElement.clientWidth - m.offsetWidth - 8; m.style.left = Math.max(8, Math.min(s.getBoundingClientRect().left - 5, max)) + "px"; m.style.right = "auto"; };
+  place(); addEventListener("resize", place);
+</script>
+</body>
+</html>

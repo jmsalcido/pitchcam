@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jmsalcido.github.io/pitchcam/sitemap.xml
