@@ -47,6 +47,7 @@ All code is in `Sources/pitchcam/` (one target, no modules):
 |---|---|
 | `main.swift` | Entry point. Chooses menu bar mode or terminal mode. |
 | `MenuBar.swift` | `MenuBarController`: status item, menus, global shortcuts, Open at Login (`SMAppService`). |
+| `Onboarding.swift` | First-run welcome window (SwiftUI in an `NSWindow`): permissions with live status, restart for Screen Recording. |
 | `AppController.swift` | Terminal front end: numbered menus, live status line, single-key controls. |
 | `Options.swift` | CLI flags (`Options.parse`, `Options.usage`). Update `usage` when you add a flag. |
 | `Prefs.swift` | Menu bar choices kept in `UserDefaults`. |

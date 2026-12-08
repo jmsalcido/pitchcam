@@ -32,6 +32,22 @@ enum Prefs {
         set { d.set(newValue, forKey: "countdown") }
     }
 
+    /// The welcome window was finished or dismissed.
+    static var onboarded: Bool {
+        get { d.bool(forKey: "onboarded") }
+        set { d.set(newValue, forKey: "onboarded") }
+    }
+    /// Screen Recording was requested; until a restart macOS still reports it as off.
+    static var screenRequested: Bool {
+        get { d.bool(forKey: "screenRequested") }
+        set { d.set(newValue, forKey: "screenRequested") }
+    }
+    /// Reopen the welcome window on the permissions page after a restart it asked for.
+    static var resumeOnboarding: Bool {
+        get { d.bool(forKey: "resumeOnboarding") }
+        set { d.set(newValue, forKey: "resumeOnboarding") }
+    }
+
     static var settings: RecordSettings {
         var s = RecordSettings()
         s.bubble = bubble

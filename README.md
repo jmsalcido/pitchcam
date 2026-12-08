@@ -64,8 +64,10 @@ Or just use it from the terminal (it builds on first run):
 
 The first time, macOS asks for **Screen Recording**, **Camera** and **Microphone** access:
 
-- **Menu bar app** — the prompts are for **PitchCam**. Screen Recording takes effect after PitchCam restarts (the
-  permission alert has a Restart button).
+- **Menu bar app** — the first launch opens a **Welcome to PitchCam** window that asks for each permission in turn
+  and shows when it's on. Screen Recording only takes effect after PitchCam restarts: the window has a **Restart
+  PitchCam** button that reopens it right where you left off. Open the window again anytime with **Setup &
+  Permissions…** in the menu (it reads **Finish Setup…** while something is still off).
 - **Terminal** — the prompts are for your terminal app (Terminal, iTerm, Ghostty…). Allow them, then quit and reopen
   the terminal.
 
@@ -113,7 +115,8 @@ password stay in your keychain; nothing secret is stored in the repo, and `dist/
 
 Click ⏺ in the menu bar to record an **area, a whole screen or a window**, and to pick the **camera, mic,
 bubble size/corner, computer sound and countdown** (it remembers your picks). The icon turns into a red timer while
-recording; open it again for Pause, Restart, Stop & Save or Discard. Turn on **Open at Login** from the same menu.
+recording; open it again for Pause, Restart, Stop & Save or Discard. Turn on **Open at Login** from the same menu, and
+review permissions with **Setup & Permissions…**.
 
 Shortcuts that work from any app:
 

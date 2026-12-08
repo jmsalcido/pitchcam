@@ -35,11 +35,13 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             HotKey(key: kVK_ANSI_P, id: 3) { [weak self] in self?.togglePause() },
         ]
 
-        // Ask once up front so the first pitch isn't blocked by a prompt.
-        if !CGPreflightScreenCaptureAccess() { CGRequestScreenCaptureAccess() }
-
-        // Say right away when recordings can't be saved, not only on the first Record.
-        if Compressor.tool("ffmpeg") == nil {
+        // First launch, or back from a restart the welcome window asked for.
+        let resume = Prefs.resumeOnboarding
+        Prefs.resumeOnboarding = false
+        if resume || !Prefs.onboarded {
+            Task { @MainActor in OnboardingWindow.shared.show(resume ? .permissions : .welcome) }
+        } else if Compressor.tool("ffmpeg") == nil {
+            // Say right away when recordings can't be saved, not only on the first Record.
             Task { @MainActor [weak self] in self?.ffmpegMissingAlert() }
         }
     }
@@ -145,6 +147,15 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             NSWorkspace.shared.open(dir)
         })
+        if SetupModel.needsSetup {
+            m.addItem(ActionItem("Finish Setup…", symbol: "exclamationmark.triangle") {
+                OnboardingWindow.shared.show(.permissions)
+            })
+        } else {
+            m.addItem(ActionItem("Setup & Permissions…", symbol: "checkmark.shield") {
+                OnboardingWindow.shared.show(.permissions)
+            })
+        }
         m.addItem(ActionItem("Open at Login", state: SMAppService.mainApp.status == .enabled) { [weak self] in
             self?.toggleLoginItem()
         })
@@ -240,7 +251,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     private func begin(_ choice: Choice) async {
         guard Compressor.tool("ffmpeg") != nil else { ffmpegMissingAlert(); return }
-        guard CGPreflightScreenCaptureAccess() else { screenPermissionAlert(); return }
+        guard CGPreflightScreenCaptureAccess() else { OnboardingWindow.shared.show(.permissions); return }
 
         phase = .starting
         updateButton()
@@ -389,24 +400,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         }
     }
 
-    private func screenPermissionAlert() {
-        CGRequestScreenCaptureAccess()
-        let a = NSAlert()
-        a.messageText = "PitchCam needs Screen Recording permission"
-        a.informativeText = "System Settings → Privacy & Security → Screen & System Audio Recording → turn on PitchCam.\n\nmacOS applies it after PitchCam restarts."
-        a.addButton(withTitle: "Open System Settings")
-        a.addButton(withTitle: "Restart PitchCam")
-        a.addButton(withTitle: "Cancel")
-        NSApp.activate(ignoringOtherApps: true)
-        switch a.runModal() {
-        case .alertFirstButtonReturn:
-            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
-        case .alertSecondButtonReturn:
-            relaunch()
-        default: break
-        }
-    }
-
     private func ffmpegMissingAlert() {
         let a = NSAlert()
         a.messageText = "ffmpeg is needed to save recordings"
@@ -423,14 +416,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             NSWorkspace.shared.open(URL(string: "https://brew.sh")!)
         default: break
         }
-    }
-
-    private func relaunch() {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", "sleep 0.8; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
-        try? p.run()
-        NSApp.terminate(nil)
     }
 
     private func alert(_ title: String, _ text: String) {
